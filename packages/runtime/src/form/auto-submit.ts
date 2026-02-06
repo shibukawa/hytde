@@ -1,5 +1,6 @@
 import { emitLog } from "../utils/logging.js";
 import { handleRequest } from "../requests/runtime.js";
+import { applyHyTypeValidation } from "../forms/values.js";
 import { isFormControl } from "./form-controls.js";
 import type { AutoSubmitState, RuntimeState } from "../state.js";
 
@@ -89,6 +90,7 @@ function scheduleAutoSubmit(form: HTMLFormElement, state: RuntimeState, reason: 
     });
     return;
   }
+  applyHyTypeValidation(form);
   if (!form.checkValidity()) {
     emitLog(state, {
       type: "info",

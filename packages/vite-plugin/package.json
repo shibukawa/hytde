@@ -29,7 +29,8 @@
   "dependencies": {
     "@hytde/parser": "0.1.2",
     "@hytde/runtime": "0.1.2",
-    "linkedom": "^0.18.12"
+    "linkedom": "^0.18.12",
+    "quicktype-core": "^23.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.10.8"

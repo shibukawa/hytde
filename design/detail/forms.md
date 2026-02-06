@@ -66,11 +66,22 @@ For non-GET (`hy-post`/`hy-put`/`hy-patch`/`hy-delete`):
 - If `enctype="multipart/form-data"` is explicitly set, HyTDE sends multipart form data.
 
 Type handling (JSON default):
-- `input[type="number"]`: parsed as number (floats allowed); empty/invalid → `null`.
-- `input[type="checkbox"]` with a `value` attribute: checked → string value; unchecked → omitted.
-- `input[type="checkbox"]` without a `value` attribute: boolean `true/false`.
-- `input[type="radio"]`: checked → string value; unchecked → omitted.
-- `input[type="datetime-local"]`, `input[type="tel"]`, text/select/textarea: strings.
+- `input[type="text"]`, `textarea`: `string` (empty string allowed).
+- `select` (single): `string`; if optional and unselected → `null`.
+- `input[type="radio"]`: `string`; if optional and unselected → `null`.
+- `input[multiple]` / `select[multiple]`: `string[]` (empty array allowed).
+- `input[type="number"]`: `number`; empty → `null` when optional, error when required.
+- `input[type="date"]`: `Date`; empty → `null` when optional, error when required.
+- `input[type="checkbox"]`: `boolean` (`false` when unchecked).
+- `hy-type="number"`: overrides the control to serialize as `number`.
+
+Required handling (JSON default):
+- `required` is the only required signal.
+- Required string/radio/select: non-empty string.
+- Required checkbox: `true` only.
+- Required multiple: non-empty array.
+
+For non-JSON encodings (`multipart/form-data`, `application/x-www-form-urlencoded`), values are stringified before submission.
 
 For non-JSON encodings (`multipart/form-data`, `application/x-www-form-urlencoded`), values are stringified before submission.
 

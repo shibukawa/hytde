@@ -1,4 +1,5 @@
 import {
+  applyHyTypeValidation,
   buildFormData,
   buildUrlSearchParams,
   collectFormValues,
@@ -253,6 +254,13 @@ export async function handleRequest(
   const { element } = target;
   if (!element.isConnected) {
     return false;
+  }
+  if (target.form && target.trigger !== "submit") {
+    applyHyTypeValidation(target.form);
+    if (!target.form.checkValidity()) {
+      target.form.reportValidity();
+      return false;
+    }
   }
   if (target.kind === "fetch" && target.method === "GET" && target.trigger === "startup") {
     const resolved = resolveRequestUrl(target, state);

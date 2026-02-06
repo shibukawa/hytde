@@ -2,6 +2,7 @@ import type { ParsedRequestTarget } from "../types.js";
 import type { RuntimeState } from "../state.js";
 import { emitLog } from "../utils/logging.js";
 import { handleRequest } from "../requests/runtime.js";
+import { applyHyTypeValidation } from "../forms/values.js";
 
 export function setupFormHandlers(state: RuntimeState): void {
   const formTargets = new Map<HTMLFormElement, ParsedRequestTarget>();
@@ -30,6 +31,7 @@ export function setupFormHandlers(state: RuntimeState): void {
     }
     state.formListeners.add(form);
     form.addEventListener("submit", (event) => {
+      applyHyTypeValidation(form);
       if (!form.checkValidity()) {
         form.reportValidity();
         return;

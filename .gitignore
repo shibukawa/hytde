@@ -5,3 +5,8 @@ tsconfig.tsbuildinfo
 .specs
 .codex
 packages/precompile/src/extable.css
+tests/fixtures/server-gen-*
+tests/fixtures/server-gen/
+tmp/server-gen-*
+tmp/server-gen/
+test-results 

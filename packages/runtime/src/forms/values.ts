@@ -1,4 +1,4 @@
-type FormValue = string | number | boolean | null | File;
+type FormValue = string | number | boolean | null | Date | File;
 export type FormEntry = { name: string; value: FormValue | FormValue[] };
 type LogFileValue = {
   filename: string;
@@ -10,129 +10,11 @@ type LogFormValue = string | number | boolean | null | LogFileValue;
 type LogFormEntry = { name: string; value: LogFormValue | LogFormValue[] };
 
 export function collectFormValues(form: HTMLFormElement): FormEntry[] {
-  const controls = Array.from(form.elements).filter(isFormValueControlElement);
-  const entries: FormEntry[] = [];
-
-  for (const control of controls) {
-    if (control.disabled || !control.name) {
-      continue;
-    }
-    if (control instanceof HTMLInputElement) {
-      const type = control.type;
-      switch (type) {
-        case "submit":
-        case "button":
-        case "reset":
-          continue;
-        case "file": {
-          const files = Array.from(control.files ?? []);
-          if (files.length === 0) {
-            continue;
-          }
-          entries.push({ name: control.name, value: control.multiple ? files : files[0] });
-          continue;
-        }
-        case "checkbox": {
-          const hasValue = control.hasAttribute("value");
-          if (hasValue) {
-            if (!control.checked) {
-              continue;
-            }
-            entries.push({ name: control.name, value: control.value });
-          } else {
-            entries.push({ name: control.name, value: control.checked });
-          }
-          continue;
-        }
-        case "radio":
-          if (!control.checked) {
-            continue;
-          }
-          entries.push({ name: control.name, value: control.value });
-          continue;
-        case "number":
-          if (control.value === "") {
-            entries.push({ name: control.name, value: null });
-          } else if (Number.isNaN(control.valueAsNumber)) {
-            entries.push({ name: control.name, value: null });
-          } else {
-            entries.push({ name: control.name, value: control.valueAsNumber });
-          }
-          continue;
-        default:
-          break;
-      }
-    }
-
-    if (control instanceof HTMLSelectElement && control.multiple) {
-      const values = Array.from(control.selectedOptions).map((option) => option.value);
-      entries.push({ name: control.name, value: values });
-      continue;
-    }
-
-    entries.push({ name: control.name, value: control.value });
-  }
-
-  return entries;
+  return collectFormValuesInternal(form, { includeFiles: true });
 }
 
 export function collectFormValuesWithoutFiles(form: HTMLFormElement): FormEntry[] {
-  const controls = Array.from(form.elements).filter(isFormValueControlElement);
-  const entries: FormEntry[] = [];
-
-  for (const control of controls) {
-    if (control.disabled || !control.name) {
-      continue;
-    }
-    if (control instanceof HTMLInputElement) {
-      const type = control.type;
-      switch (type) {
-        case "submit":
-        case "button":
-        case "reset":
-          continue;
-        case "file":
-          continue;
-        case "checkbox": {
-          const hasValue = control.hasAttribute("value");
-          if (hasValue) {
-            if (!control.checked) {
-              continue;
-            }
-            entries.push({ name: control.name, value: control.value });
-          } else {
-            entries.push({ name: control.name, value: control.checked });
-          }
-          continue;
-        }
-        case "radio":
-          if (!control.checked) {
-            continue;
-          }
-          entries.push({ name: control.name, value: control.value });
-          continue;
-        case "number":
-          if (control.value === "") {
-            entries.push({ name: control.name, value: null });
-          } else {
-            entries.push({ name: control.name, value: control.valueAsNumber });
-          }
-          continue;
-        default:
-          break;
-      }
-    }
-
-    if (control instanceof HTMLSelectElement && control.multiple) {
-      const values = Array.from(control.selectedOptions).map((option) => option.value);
-      entries.push({ name: control.name, value: values });
-      continue;
-    }
-
-    entries.push({ name: control.name, value: control.value });
-  }
-
-  return entries;
+  return collectFormValuesInternal(form, { includeFiles: false });
 }
 
 function isFormValueControlElement(
@@ -148,6 +30,155 @@ function isFormValueControlElement(
     return Boolean(element.name);
   }
   return false;
+}
+
+export function applyHyTypeValidation(form: HTMLFormElement): void {
+  const controls = Array.from(form.elements).filter(isFormValueControlElement);
+  for (const control of controls) {
+    if (!control.name) {
+      continue;
+    }
+    const override = getHyType(control);
+    if (override !== "number") {
+      continue;
+    }
+    const value = control.value;
+    if (value === "") {
+      control.setCustomValidity("");
+      continue;
+    }
+    const numeric = Number(value);
+    if (Number.isNaN(numeric)) {
+      control.setCustomValidity("Invalid number.");
+    } else {
+      control.setCustomValidity("");
+    }
+  }
+}
+
+function collectFormValuesInternal(form: HTMLFormElement, options: { includeFiles: boolean }): FormEntry[] {
+  const controls = Array.from(form.elements).filter(isFormValueControlElement);
+  const entries: FormEntry[] = [];
+  const radioGroups = new Map<string, { required: boolean; hasValue: boolean }>();
+
+  for (const control of controls) {
+    if (control.disabled || !control.name) {
+      continue;
+    }
+    const required = control.hasAttribute("required");
+    const override = getHyType(control);
+
+    if (control instanceof HTMLInputElement) {
+      const type = control.type;
+      switch (type) {
+        case "submit":
+        case "button":
+        case "reset":
+          continue;
+        case "file": {
+          if (!options.includeFiles) {
+            continue;
+          }
+          const files = Array.from(control.files ?? []);
+          if (files.length === 0) {
+            continue;
+          }
+          entries.push({ name: control.name, value: control.multiple ? files : files[0] });
+          continue;
+        }
+        case "checkbox":
+          entries.push({ name: control.name, value: control.checked });
+          continue;
+        case "radio": {
+          const group = radioGroups.get(control.name) ?? { required: false, hasValue: false };
+          group.required ||= required;
+          if (control.checked) {
+            group.hasValue = true;
+            entries.push({ name: control.name, value: control.value });
+          }
+          radioGroups.set(control.name, group);
+          continue;
+        }
+        case "number": {
+          const value = coerceNumber(control.value, required);
+          entries.push({ name: control.name, value });
+          continue;
+        }
+        case "date": {
+          const value = coerceDate(control.value, required);
+          entries.push({ name: control.name, value });
+          continue;
+        }
+        default:
+          break;
+      }
+    }
+
+    if (override === "number") {
+      const value = coerceNumber(control.value, required);
+      entries.push({ name: control.name, value });
+      continue;
+    }
+
+    if (control instanceof HTMLSelectElement) {
+      if (control.multiple) {
+        const values = Array.from(control.selectedOptions).map((option) => option.value);
+        entries.push({ name: control.name, value: values });
+        continue;
+      }
+      if (!required && control.value === "") {
+        entries.push({ name: control.name, value: null });
+        continue;
+      }
+    }
+
+    if (control instanceof HTMLInputElement && control.multiple) {
+      const values = control.value === "" ? [] : [control.value];
+      entries.push({ name: control.name, value: values });
+      continue;
+    }
+
+    entries.push({ name: control.name, value: control.value });
+  }
+
+  for (const [name, group] of radioGroups.entries()) {
+    if (!group.hasValue && !group.required) {
+      entries.push({ name, value: null });
+    }
+  }
+
+  return entries;
+}
+
+function getHyType(control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string | null {
+  const raw = control.getAttribute("hy-type");
+  if (!raw) {
+    return null;
+  }
+  const value = raw.trim().toLowerCase();
+  return value || null;
+}
+
+function coerceNumber(value: string, required: boolean): number | null {
+  if (value === "") {
+    return required ? null : null;
+  }
+  const numeric = Number(value);
+  if (Number.isNaN(numeric)) {
+    return required ? null : null;
+  }
+  return numeric;
+}
+
+function coerceDate(value: string, required: boolean): Date | null {
+  if (value === "") {
+    return required ? null : null;
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return required ? null : null;
+  }
+  return parsed;
 }
 
 export function formEntriesToPayload(entries: FormEntry[]): Record<string, unknown> {
@@ -220,6 +251,9 @@ function stringifyFormValue(value: FormValue): string {
   if (value == null) {
     return "";
   }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
   return String(value);
 }
 
@@ -239,10 +273,20 @@ export function maskEntriesForLog(entries: FormEntry[]): LogFormEntry[] {
 
 function maskEntryValue(value: FormValue | FormValue[]): LogFormValue | LogFormValue[] {
   if (Array.isArray(value)) {
-    return value.map((item) => (item instanceof File ? fileToLogObject(item) : item));
+    return value.map((item) => maskScalarValue(item));
   }
   if (value instanceof File) {
     return fileToLogObject(value);
+  }
+  return maskScalarValue(value);
+}
+
+function maskScalarValue(value: FormValue): LogFormValue {
+  if (value instanceof File) {
+    return fileToLogObject(value);
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
   }
   return value;
 }
