@@ -1,3 +1,9 @@
+# 0.1.3
+
+## Added
+
+* Server Code Generator for Hono/TypeScript
+
 # 0.1.2
 
 ## Fix

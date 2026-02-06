@@ -22,6 +22,43 @@ export default defineConfig({
 });
 ```
 
+## Server Codegen (genServer)
+
+`genServer` generates an OpenAPI spec and a Hono server scaffold during build.
+
+- `entryFile` defaults to `server.ts` (created only if missing).
+- `openapi.json` is emitted next to the entry file.
+- Route files are overwritten on each run.
+- Logic scaffold files (`*.logic.ts`) are created once and never overwritten.
+- If `routeGroups` is omitted, a single `api.ts` is generated that covers all paths.
+
+```ts
+export default defineConfig({
+  plugins: [
+    ...hyTde({
+      genServer: {
+        enabled: true,
+        entryFile: "server.ts",
+        extraEndpoints: ["openapi.extra.json"],
+        routeGroups: [
+          { match: "/api/user", path: "server/routes/user.ts" },
+          { match: "/api/department", path: "server/routes/department.ts" },
+          { match: "/api/auth", path: "server/routes/auth.ts" }
+        ]
+      }
+    })
+  ]
+});
+```
+
+`routeGroups.match` accepts a path prefix (e.g. `/api/auth`) or a regex string like `"/^\\/api\\/auth/"`.
+
+Example `hy-mock` pattern for path params:
+
+```html
+<meta name="hy-mock" content="pattern=/api/users/[userId] path=/mocks/user.json" />
+```
+
 ## Tailwind CSS v4
 
 `tailwindSupport` enables Tailwind v4 processing in precompiled/SSR builds.

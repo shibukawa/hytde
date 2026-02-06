@@ -15,7 +15,7 @@ async function buildFixture(outDir, options = {}) {
     root: fixtureRoot,
     logLevel: "silent",
     plugins: hyTde({
-      mode: options.mode,
+      spa: options.spa === true,
       inputPaths,
       manifestPath: options.manifestPath
     }),
@@ -34,7 +34,7 @@ function extractIrFromModule(source) {
 
 test("spa codegen build emits modules, manifest, and resources", async () => {
   const outDir = resolve(process.cwd(), "tmp/spa-codegen-spa");
-  await buildFixture(outDir, { mode: "spa" });
+  await buildFixture(outDir, { spa: true });
 
   const manifestPath = resolve(outDir, "route-manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
@@ -63,7 +63,7 @@ test("spa codegen build emits modules, manifest, and resources", async () => {
 
 test("mpa build injects prerender links", async () => {
   const outDir = resolve(process.cwd(), "tmp/spa-codegen-mpa");
-  await buildFixture(outDir, { mode: undefined });
+  await buildFixture(outDir, { spa: false });
   const html = await readFile(resolve(outDir, "index.html"), "utf8");
   assert.ok(html.includes("rel=\"prerender\""));
   assert.ok(html.includes("/api/prefetch-1"));

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acceptance - Form Required</title>
+  </head>
+  <body>
+    <form id="form" hy-post="/api/form-required">
+      <label>
+        Required Name
+        <input name="name" type="text" required />
+      </label>
+      <label>
+        Required Number
+        <input name="count" type="number" required />
+      </label>
+      <label>
+        Required Date
+        <input name="start" type="date" required />
+      </label>
+      <label>
+        Required Agree
+        <input name="agree" type="checkbox" required />
+      </label>
+      <label>
+        Required Tags
+        <select name="tags" multiple required>
+          <option value="a">a</option>
+          <option value="b">b</option>
+        </select>
+      </label>
+      <label>
+        Required Status
+        <input type="radio" name="status" value="active" required />
+        <input type="radio" name="status" value="inactive" required />
+      </label>
+      <button type="submit">Submit</button>
+    </form>
+    <script type="module">
+      import "@hytde/standalone/debug";
+    </script>
+  </body>
+</html>

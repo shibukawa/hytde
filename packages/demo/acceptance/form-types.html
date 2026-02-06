@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acceptance - Form Types</title>
+  </head>
+  <body>
+    <form id="form" hy-post="/api/form-types">
+      <label>
+        Name
+        <input name="name" type="text" value="" />
+      </label>
+      <label>
+        Age
+        <input name="age" type="number" value="" />
+      </label>
+      <label>
+        Score
+        <input name="score" type="text" hy-type="number" value="" />
+      </label>
+      <label>
+        Birthday
+        <input name="dob" type="date" value="" />
+      </label>
+      <label>
+        Agree
+        <input name="agree" type="checkbox" />
+      </label>
+      <label>
+        Role
+        <select name="role">
+          <option value="" selected></option>
+          <option value="admin">admin</option>
+        </select>
+      </label>
+      <label>
+        Tags
+        <select name="tags" multiple>
+          <option value="a">a</option>
+          <option value="b">b</option>
+        </select>
+      </label>
+      <label>
+        Status
+        <input type="radio" name="status" value="active" />
+        <input type="radio" name="status" value="inactive" />
+      </label>
+      <button type="submit">Submit</button>
+    </form>
+    <script type="module">
+      import "@hytde/standalone/debug";
+    </script>
+  </body>
+</html>

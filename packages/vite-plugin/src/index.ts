@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { readdir, stat } from "node:fs/promises";
 import { statSync } from "node:fs";
 import { parseDocumentToIr, selectImportExports, compactIrDocument, expandIrDocument } from "@hytde/parser";
+import type { GenServerOptions } from "./server-codegen.js";
+import { runGenServer } from "./server-codegen.js";
 import type { IrDocument, IrResourceItem } from "@hytde/parser";
 
 const PARSER_SNAPSHOT_ID = "hy-precompile-parser";
@@ -33,6 +35,7 @@ type HyTdePluginOptions = {
   spa?: boolean;
   manifestPath?: string;
   routerScriptPath?: string;
+  genServer?: GenServerOptions;
   /**
    * Enable Tailwind v4 processing for precompiled output.
    * - `true`: uses a virtual stylesheet with `@import "tailwindcss"`.
@@ -305,6 +308,10 @@ export default function hyTde(options: HyTdePluginOptions = {}): Plugin[] {
         }
       }
       if (!shouldEmitSsr()) {
+        if (resolvedConfig.command === "build" && options.genServer?.enabled) {
+          const htmlEntries = await collectHtmlEntries(rootDir, options.inputPaths);
+          await runGenServer(options.genServer, rootDir, htmlEntries, options.inputPaths);
+        }
         return;
       }
       const htmlOutputs = await collectHtmlOutputs(outDir);
@@ -322,6 +329,10 @@ export default function hyTde(options: HyTdePluginOptions = {}): Plugin[] {
         const ssrPath = htmlPath.replace(/\.html?$/, ".ssr.json");
         await mkdir(dirname(ssrPath), { recursive: true });
         await writeFile(ssrPath, JSON.stringify(template));
+      }
+      if (resolvedConfig.command === "build" && options.genServer?.enabled) {
+        const htmlEntries = await collectHtmlEntries(rootDir, options.inputPaths);
+        await runGenServer(options.genServer, rootDir, htmlEntries, options.inputPaths);
       }
     },
     configureServer(server) {
